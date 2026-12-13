@@ -44,6 +44,8 @@ class ImpossibleMatterTransducerBlockEntity(
         this,
         IGridNodeListener { owner: ImpossibleMatterTransducerBlockEntity, _: IGridNode -> owner.setChanged() },
     )
+        // Only an in-world node discovers adjacent AE2 cells and cables.
+        .setInWorldNode(true)
         .setExposedOnSides(EnumSet.allOf(Direction::class.java))
         .setIdlePowerUsage(0.0)
 
@@ -118,8 +120,7 @@ class ImpossibleMatterTransducerBlockEntity(
         feCapability = LazyOptional.of { feStorage }
     }
 
-    override fun getGridNode(side: Direction?): IGridNode =
-        mainNode.node ?: error("Impossible matter transducer grid node is not ready")
+    override fun getGridNode(side: Direction?): IGridNode? = mainNode.node
     override fun getCableConnectionType(side: Direction?): AECableType = AECableType.SMART
 
     override fun getHeat(): Float = heat

@@ -26,11 +26,15 @@ object PowerGridHeatBridge {
         if (!blockEntity.javaClass.name.startsWith("org.patryk3211.powergrid.")) {
             return
         }
-        event.addCapability(CAPABILITY_ID, Provider(blockEntity))
+        val provider = Provider(blockEntity)
+        event.addCapability(CAPABILITY_ID, provider)
+        event.addListener(provider::invalidate)
     }
 
     private class Provider(blockEntity: BlockEntity) : ICapabilityProvider {
         private val heat = LazyOptional.of<IHeatStorage> { PowerGridHeatStorage(blockEntity) }
+
+        fun invalidate() = heat.invalidate()
 
         override fun <T : Any> getCapability(cap: Capability<T>, side: Direction?): LazyOptional<T> {
             if (cap === HeatCapabilities.HEAT) {

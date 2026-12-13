@@ -51,6 +51,16 @@ class PowerGridHeatMappingMathTest {
     }
 
     @Test
+    fun `relative transfers preserve native temperature beyond both display limits`() {
+        val scale = 300.0 / (1200.0 - 22.0)
+        val hot = PowerGridHeatMappingMath.applyHeatDelta(1300f, -1f, scale)
+        assertEquals(1296.0734f, hot, 0.0002f)
+        assertEquals(1300f, PowerGridHeatMappingMath.applyHeatDelta(hot, 1f, scale), 0.0002f)
+        // A raised configured heat floor can clip a valid sub-ambient device.
+        assertEquals(-46f, PowerGridHeatMappingMath.applyHeatDelta(-50f, 1f, 0.25))
+    }
+
+    @Test
     fun `mapping is invertible inside the configured range`() {
         val temperature = PowerGridHeatMappingMath.heatToTemperature(
             heat = 250f,

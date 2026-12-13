@@ -12,6 +12,11 @@ object PowerGridHeatMappingMath {
         .coerceIn(minHeat, maxHeat)
         .toFloat()
 
+    // The exposed heat is clamped, but the device can hold a temperature outside that
+    // window. Only absolute assignments should reconstruct temperature from getHeat().
+    fun applyHeatDelta(temperatureC: Float, delta: Float, heatPerDegreeC: Double): Float =
+        (temperatureC + delta / heatPerDegreeC).toFloat()
+
     fun heatToTemperature(
         heat: Float,
         ambientTemperatureC: Double,

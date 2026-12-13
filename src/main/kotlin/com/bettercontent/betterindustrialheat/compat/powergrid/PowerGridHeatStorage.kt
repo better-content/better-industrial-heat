@@ -11,12 +11,14 @@ import kotlin.math.min
 class PowerGridHeatStorage(private val blockEntity: BlockEntity) : IHeatStorage {
     private fun thermal(): ThermalBehaviour? {
         val level = blockEntity.level ?: return null
-        if (blockEntity.isRemoved) return null
-        return BlockEntityBehaviour.get(level, blockEntity.blockPos, ThermalBehaviour.TYPE)
+        val pos = blockEntity.blockPos
+        if (blockEntity.isRemoved || !level.isLoaded(pos) || level.getBlockEntity(pos) !== blockEntity) return null
+        return BlockEntityBehaviour.get(blockEntity, ThermalBehaviour.TYPE)
     }
 
-    override fun getHeat(): Float {
-        val thermal = thermal() ?: return HeatSyncConfig.powerGridAmbientHeat().toFloat()
+    override fun getHeat(): Float = thermal()?.let(::mappedHeat) ?: HeatSyncConfig.powerGridAmbientHeat().toFloat()
+
+    private fun mappedHeat(thermal: ThermalBehaviour): Float {
         return PowerGridHeatMappingMath.temperatureToHeat(
             temperatureC = thermal.temperature,
             ambientTemperatureC = HeatSyncConfig.powerGridAmbientTemperature(),
@@ -39,22 +41,25 @@ class PowerGridHeatStorage(private val blockEntity: BlockEntity) : IHeatStorage 
 
     override fun canExtract(side: Direction?): Boolean = canConnect(side)
 
-    override fun addHeat(amount: Float, simulate: Boolean): Float {
-        if (amount <= 0f) return 0f
-        val accepted = min(amount, (getMaxHeat() - getHeat()).coerceAtLeast(0f))
-        if (!simulate && accepted > 0f) {
-            setHeat(getHeat() + accepted)
-        }
-        return accepted
-    }
+    override fun addHeat(amount: Float, simulate: Boolean): Float = transfer(amount, simulate, adding = true)
 
-    override fun extractHeat(amount: Float, simulate: Boolean): Float {
-        if (amount <= 0f) return 0f
-        val extracted = min(amount, (getHeat() - HeatSyncConfig.pipeMinHeat().toFloat()).coerceAtLeast(0f))
-        if (!simulate && extracted > 0f) {
-            setHeat(getHeat() - extracted)
+    override fun extractHeat(amount: Float, simulate: Boolean): Float = transfer(amount, simulate, adding = false)
+
+    private fun transfer(amount: Float, simulate: Boolean, adding: Boolean): Float {
+        if (!amount.isFinite() || amount <= 0f) return 0f
+        val thermal = thermal() ?: return 0f
+        val heat = mappedHeat(thermal)
+        val available = if (adding) getMaxHeat() - heat else heat - HeatSyncConfig.pipeMinHeat().toFloat()
+        val moved = min(amount, available.coerceAtLeast(0f))
+        val next = PowerGridHeatMappingMath.applyHeatDelta(
+            thermal.temperature, if (adding) moved else -moved, HeatSyncConfig.powerGridHeatPerDegree()
+        )
+        if (!next.isFinite() || next == thermal.temperature) return 0f
+        if (!simulate) {
+            thermal.temperature = next
+            changed()
         }
-        return extracted
+        return moved
     }
 
     override fun setHeat(heat: Float) {
@@ -66,6 +71,10 @@ class PowerGridHeatStorage(private val blockEntity: BlockEntity) : IHeatStorage 
             ambientHeat = HeatSyncConfig.powerGridAmbientHeat(),
             heatPerDegreeC = HeatSyncConfig.powerGridHeatPerDegree()
         )
+        changed()
+    }
+
+    private fun changed() {
         blockEntity.setChanged()
         blockEntity.level?.sendBlockUpdated(blockEntity.blockPos, blockEntity.blockState, blockEntity.blockState, 3)
     }
