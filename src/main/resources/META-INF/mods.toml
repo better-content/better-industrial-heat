@@ -42,14 +42,14 @@ side="BOTH"
 [[dependencies.${modId}]]
 modId="ae2"
 mandatory=false
-versionRange="[15.4.10,16)"
+versionRange="[15.4.12,16)"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.${modId}]]
 modId="pneumaticcraft"
 mandatory=false
-versionRange="[6.0.22,7)"
+versionRange="[6.0.23,7)"
 ordering="AFTER"
 side="BOTH"
 
