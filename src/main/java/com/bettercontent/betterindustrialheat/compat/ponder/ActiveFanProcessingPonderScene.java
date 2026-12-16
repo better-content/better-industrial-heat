@@ -11,12 +11,9 @@ import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
 import net.createmod.ponder.api.element.ElementLink;
 import net.createmod.ponder.api.element.EntityElement;
-import net.createmod.ponder.api.element.ParrotElement;
-import net.createmod.ponder.api.element.ParrotPose;
 import net.createmod.ponder.api.element.WorldSectionElement;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
-import net.createmod.ponder.api.scene.Selection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -30,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Derived from Create 6.0.8's Encased Fan processing Ponder scene under Create's MIT code license.
- * The blasting segment uses Better Content's active-burner policy; all other segments remain upstream behavior.
+ * Show an active burner and sand smelting throughout. Water is not a processing catalyst here.
  */
 public final class ActiveFanProcessingPonderScene {
 
@@ -51,11 +48,15 @@ public final class ActiveFanProcessingPonderScene {
 
 		// blasting start
 
+		BlockPos catalyst = util.grid().at(3, 1, 0);
+		BlockState burner = AllBlocks.BLAZE_BURNER.getDefaultState()
+			.setValue(BlazeBurnerBlock.HEAT_LEVEL, BlazeBurnerBlock.HeatLevel.KINDLED);
+		// The visible section is translated from the schematic's lava cell.
+		scene.world().setBlock(catalyst, burner, false);
+		scene.world().setBlock(blockPos, burner, false);
 		ElementLink<WorldSectionElement> blockInFront =
-			scene.world().showIndependentSection(util.select().position(3, 1, 0), Direction.SOUTH);
+			scene.world().showIndependentSection(util.select().position(catalyst), Direction.SOUTH);
 		scene.world().moveSection(blockInFront, util.vector().of(1, 0, 2), 0);
-		scene.world().setBlock(blockPos, AllBlocks.BLAZE_BURNER.getDefaultState()
-			.setValue(BlazeBurnerBlock.HEAT_LEVEL, BlazeBurnerBlock.HeatLevel.KINDLED), false);
 		scene.idle(10);
 
 		scene.overlay().showOutlineWithText(util.select().fromTo(blockPos, blockPos.west(2)), 80)
@@ -63,8 +64,8 @@ public final class ActiveFanProcessingPonderScene {
 			.text("When passing through an actively fueled Blaze Burner, the Air Flow becomes Heated");
 		scene.idle(80);
 
-		ItemStack stack = new ItemStack(Items.GOLD_ORE);
-		ItemStack smelted = new ItemStack(Items.GOLD_INGOT);
+		ItemStack stack = new ItemStack(Items.SAND);
+		ItemStack smelted = new ItemStack(Items.GLASS);
 
 		ElementLink<EntityElement> entityLink = scene.world().createItemEntity(util.vector().centerOf(blockPos.west(2)
 			.above(2)), util.vector().of(0, 0.1, 0), stack);
@@ -82,7 +83,7 @@ public final class ActiveFanProcessingPonderScene {
 			.pointAt(itemVec)
 			.placeNearTarget()
 			.attachKeyFrame()
-			.text("Items caught in the area will be smelted");
+			.text("The heated air smelts sand into glass");
 
 		scene.idle(60);
 		scene.world().modifyEntities(ItemEntity.class, ie -> ie.setItem(smelted));
@@ -116,46 +117,18 @@ public final class ActiveFanProcessingPonderScene {
 			.text("Instead, a setup for Smoking using Fire should be used for them");
 		scene.idle(80);
 
-		// washing start
-
-		BlockState water = Blocks.WATER.defaultBlockState();
+		// Return to blasting for the depot and belt examples.
 		scene.world().hideIndependentSection(blockInFront, Direction.NORTH);
 		scene.idle(15);
-		scene.world().setBlock(util.grid().at(3, 1, 0), water, false);
-		scene.world().setBlock(blockPos, water, true);
-		blockInFront = scene.world().showIndependentSection(util.select().position(3, 1, 0), Direction.NORTH);
+		scene.world().setBlock(catalyst, burner, false);
+		scene.world().setBlock(blockPos, burner, true);
+		blockInFront = scene.world().showIndependentSection(util.select().position(catalyst), Direction.NORTH);
 		scene.world().moveSection(blockInFront, util.vector().of(1, 0, 2), 0);
 		scene.idle(20);
-
-		scene.overlay().showOutlineWithText(util.select().fromTo(blockPos, blockPos.west(2)), 60)
-			.colored(PonderPalette.MEDIUM)
-			.attachKeyFrame()
-			.text("Air Flows passing through water create a Washing Setup");
-		scene.idle(70);
-
-		stack = new ItemStack(Items.RED_SAND, 16);
-		ItemStack washed = new ItemStack(Items.GOLD_NUGGET, 16);
-
-		entityLink = scene.world().createItemEntity(util.vector().centerOf(blockPos.west(2)
-			.above(2)), util.vector().of(0, 0.1, 0), stack);
-		scene.idle(15);
-		scene.world().modifyEntity(entityLink, e -> e.setDeltaMovement(-0.2f, 0, 0));
-		scene.overlay().showControls(itemVec, Pointing.DOWN, 20).withItem(stack);
-		scene.idle(20);
-		scene.effects().emitParticles(itemVec.add(0, 0.2f, 0), scene.effects().simpleParticleEmitter(ParticleTypes.SPIT, Vec3.ZERO), 1, 60);
-
-		scene.overlay().showText(50)
-			.colored(PonderPalette.WHITE)
-			.pointAt(itemVec)
-			.placeNearTarget()
-			.text("Some interesting new processing can be done with it");
-
-		scene.idle(60);
-		scene.world().modifyEntities(ItemEntity.class, ie -> ie.setItem(washed));
-		scene.overlay().showControls(itemVec, Pointing.DOWN, 20).withItem(washed);
-		scene.idle(20);
-		scene.world().modifyEntities(ItemEntity.class, Entity::discard);
-		scene.idle(20);
+		scene.overlay().showText(85)
+			.pointAt(itemVec).placeNearTarget().attachKeyFrame()
+			.text("Water no longer washes items. Check EMI for sifting and Spout recipes.");
+		scene.idle(90);
 
 		scene.overlay().showText(100)
 			.colored(PonderPalette.RED)
@@ -175,10 +148,10 @@ public final class ActiveFanProcessingPonderScene {
 		scene.world().destroyBlock(blockPos.east());
 		scene.world().showSection(util.select().position(blockPos.east()
 			.above()), Direction.DOWN);
-		scene.world().setBlock(blockPos.above(), Blocks.WATER.defaultBlockState(), false);
+		scene.world().setBlock(blockPos.above(), burner, false);
 
 		ItemStack sand = new ItemStack(Items.SAND);
-		ItemStack clay = new ItemStack(Items.CLAY_BALL);
+		ItemStack glass = new ItemStack(Items.GLASS);
 
 		scene.idle(20);
 		BlockPos depos = util.grid().at(3, 4, 2);
@@ -189,11 +162,11 @@ public final class ActiveFanProcessingPonderScene {
 		scene.idle(10);
 		Vec3 depotTop = util.vector().topOf(2, 1, 2)
 			.add(0, 0.25, 0);
-		scene.effects().emitParticles(depotTop, scene.effects().simpleParticleEmitter(ParticleTypes.SPIT, Vec3.ZERO), .5f, 30);
+		scene.effects().emitParticles(depotTop, scene.effects().simpleParticleEmitter(ParticleTypes.LARGE_SMOKE, Vec3.ZERO), .5f, 30);
 		scene.idle(30);
 		scene.world().modifyBlockEntityNBT(util.select().position(depos), DepotBlockEntity.class,
-			nbt -> nbt.put("HeldItem", new TransportedItemStack(clay).serializeNBT()));
-		scene.effects().emitParticles(depotTop, scene.effects().simpleParticleEmitter(ParticleTypes.SPIT, Vec3.ZERO), .5f, 30);
+			nbt -> nbt.put("HeldItem", new TransportedItemStack(glass).serializeNBT()));
+		scene.effects().emitParticles(depotTop, scene.effects().simpleParticleEmitter(ParticleTypes.LARGE_SMOKE, Vec3.ZERO), .5f, 30);
 		scene.overlay().showText(90)
 			.pointAt(depotTop)
 			.attachKeyFrame()
@@ -211,10 +184,10 @@ public final class ActiveFanProcessingPonderScene {
 		ElementLink<BeltItemElement> transported =
 			scene.world().createItemOnBelt(util.grid().at(3, 3, 3), Direction.SOUTH, sand);
 		scene.idle(60);
-		scene.effects().emitParticles(depotTop, scene.effects().simpleParticleEmitter(ParticleTypes.SPIT, Vec3.ZERO), .5f, 25);
+		scene.effects().emitParticles(depotTop, scene.effects().simpleParticleEmitter(ParticleTypes.LARGE_SMOKE, Vec3.ZERO), .5f, 25);
 		scene.idle(25);
-		scene.world().changeBeltItemTo(transported, new ItemStack(Items.CLAY_BALL));
-		scene.effects().emitParticles(depotTop, scene.effects().simpleParticleEmitter(ParticleTypes.SPIT, Vec3.ZERO), .5f, 25);
+		scene.world().changeBeltItemTo(transported, new ItemStack(Items.GLASS));
+		scene.effects().emitParticles(depotTop, scene.effects().simpleParticleEmitter(ParticleTypes.LARGE_SMOKE, Vec3.ZERO), .5f, 25);
 		scene.idle(60);
 
 		scene.world().setKineticSpeed(util.select().position(1, 2, 4)

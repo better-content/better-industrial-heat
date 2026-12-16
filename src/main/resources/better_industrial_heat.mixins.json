@@ -23,7 +23,11 @@
     "food.UbesDelightBakingMatRecipeMixin"
   ],
   "client": [
-    "create.client.FanScenesMixin"
+    "create.client.FanScenesMixin",
+    "create.client.CrafterScenesMixin",
+    "create.client.ProcessingScenesMixin",
+    "create.client.SteamScenesMixin",
+    "create.client.HosePulleyScenesMixin"
   ],
   "injectors": {
     "defaultRequire": 1
